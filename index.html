@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UncAi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, loud and cheeky
+   IDEA a group-chat thread with the one guy who roasts you then fixes your life
+   PICTURE the chat itself, full height, with a sticker-style UncAi avatar
+   COLOUR white ground, electric blue sent bubbles, sticker yellow accent, ink black
+   TYPE Archivo Black for the name + Inter for messages
+   LAYOUT one-screen app: header, scrolling thread, starter chips, composer; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0d12);--ink:light-dark(#0b0b0f,#f3f3f6);--muted:light-dark(#5b5d68,#a3a6b3);--blue:light-dark(#2547ff,#4766ff);--yel:#ffd400;--them:light-dark(#eef0f5,#1c1e27);--edge:light-dark(#dfe2ea,#2a2d38);--warn:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+.app{height:100%;display:grid;grid-template-rows:auto auto 1fr auto;max-width:860px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 14px max(5vw,16px,env(safe-area-inset-left,0px));padding-top:calc(14px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--edge)}
+.av{flex:none;width:48px;height:48px}
+.who{flex:1}
+.who h1{margin:0;font:400 32px/1.05 "Archivo Black",Impact,sans-serif;letter-spacing:-.02em}
+.who p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1fbf5a;margin-right:6px;vertical-align:1px}
+.reset{font:600 14px Inter,sans-serif;color:var(--ink);background:none;border:1px solid var(--edge);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.reset:hover{border-color:var(--ink)}
+.thread{overflow-y:auto;padding:20px max(5vw,16px,env(safe-area-inset-right,0px)) 12px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;align-items:flex-end}
+.row.me{justify-content:flex-end}
+.row .mini{flex:none;width:30px;height:30px}
+.b{max-width:min(78%,560px);padding:11px 15px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.them .b{background:var(--them);border-bottom-left-radius:6px}
+.me .b{background:var(--blue);color:#fff;border-bottom-right-radius:6px}
+.b.thinking{color:var(--muted);font-style:italic}
+.b.err{background:none;border:1px dashed var(--warn);color:var(--warn)}
+.day{align-self:center;font-size:13px;color:var(--muted);margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px 40px}
+.chip{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer;box-shadow:3px 3px 0 var(--yel)}
+.chip:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--yel)}
+.chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--yel)}
+form{display:flex;gap:10px;align-items:flex-end;padding:12px max(5vw,16px,env(safe-area-inset-right,0px)) 12px max(5vw,16px,env(safe-area-inset-left,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--edge)}
+textarea{flex:1;font:16px/1.4 Inter,sans-serif;color:var(--ink);background:var(--them);border:1.5px solid transparent;border-radius:22px;padding:11px 16px;resize:none;max-height:160px;min-height:46px}
+textarea:focus{outline:none;border-color:var(--blue)}
+.send{flex:none;font:400 16px "Archivo Black",sans-serif;color:#0b0b0f;background:var(--yel);border:1.5px solid #0b0b0f;border-radius:999px;min-height:46px;padding:0 20px;cursor:pointer}
+.send:disabled{opacity:.45;cursor:default}
+.send.stop{background:var(--them);color:var(--ink);border-color:var(--edge)}
+.note{font-size:13px;color:var(--muted);text-align:center;padding:0 16px 6px}
+.plan{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--edge);font-size:14px;color:var(--muted)}
+.plan b{color:var(--ink);font-weight:600}
+.plan .up{margin-left:auto;font:600 14px Inter,sans-serif;color:#0b0b0f;background:var(--yel);border:1.5px solid #0b0b0f;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.card{background:var(--bg);color:var(--ink);width:min(520px,100%);border-radius:22px 22px 0 0;padding:22px max(5vw,20px) calc(22px + env(safe-area-inset-bottom,0px));max-height:90%;overflow-y:auto}
+.card h2{margin:0 0 4px;font:400 28px/1.1 "Archivo Black",sans-serif;letter-spacing:-.02em}
+.card p{margin:0 0 14px;color:var(--muted)}
+.tiers{display:grid;gap:10px;margin-bottom:18px}
+.tier{display:flex;align-items:center;gap:12px;border:1.5px solid var(--ink);border-radius:16px;padding:12px 14px;box-shadow:3px 3px 0 var(--yel)}
+.tier div{flex:1}
+.tier strong{display:block;font-size:17px}
+.tier span{font-size:14px;color:var(--muted)}
+.tier a{font:600 15px Inter,sans-serif;color:#fff;background:var(--blue);border-radius:999px;padding:9px 16px;text-decoration:none;white-space:nowrap}
+.keyrow{display:flex;gap:8px}
+.keyrow input{flex:1;font:16px Inter,sans-serif;color:var(--ink);background:var(--them);border:1.5px solid var(--edge);border-radius:12px;padding:10px 12px;min-height:44px}
+.keyrow button,.close{font:600 15px Inter,sans-serif;border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+.close{width:100%;margin-top:14px;border-color:var(--edge)}
+.msg{font-size:14px;margin-top:8px;min-height:20px}
+@media(min-width:700px){.sheet{align-items:center}.card{border-radius:22px}}
+@media(max-width:600px){.who h1{font-size:28px}.b{max-width:86%}.chips{padding-left:0}.reset{padding:10px 12px}}
+@media(prefers-reduced-motion:no-preference){.row{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <svg class="av" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#ffd400" stroke="#0b0b0f" stroke-width="2"/><path d="M9 20c2-9 28-12 31-1l-1 3H10z" fill="#2547ff" stroke="#0b0b0f" stroke-width="2"/><path d="M36 21h9" stroke="#0b0b0f" stroke-width="3" stroke-linecap="round"/><rect x="13" y="24" width="9" height="6" rx="2" fill="#0b0b0f"/><rect x="26" y="24" width="9" height="6" rx="2" fill="#0b0b0f"/><path d="M22 26h4" stroke="#0b0b0f" stroke-width="2"/><path d="M18 36q6 3 12-1" fill="none" stroke="#0b0b0f" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div class="who"><h1>UncAi</h1><p><span class="dot"></span>online, unfortunately for you</p></div>
+    <button class="reset" id="reset" type="button">New chat</button>
+  </header>
+  <div class="plan"><span id="planline"><b>Free</b> · 60 messages a day</span><button class="up" id="upbtn" type="button">Get more</button></div>
+  <div class="thread" id="thread" aria-live="polite"></div>
+  <div>
+    <form id="f">
+      <textarea id="box" rows="1" placeholder="say something, chief" aria-label="Message UncAi"></textarea>
+      <button class="send" id="send" type="submit">Send</button>
+    </form>
+    <div class="note" id="note">UncAi is an AI and can be wrong. For medical, legal or money stuff, check with a real pro. Don't share private info.</div>
+  </div>
+</div>
+<div class="sheet" id="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheettitle">
+    <h2 id="sheettitle">Need more unc?</h2>
+    <p id="freeline">Everyone gets 60 free messages a day.</p>
+    <div class="tiers" id="tiers"></div>
+    <label for="keyin"><b>Already paid?</b> Paste the license key from your email.</label>
+    <div class="keyrow" style="margin-top:8px"><input id="keyin" autocomplete="off" placeholder="XXXXXXXX-XXXX-XXXX-XXXX"><button id="keysave" type="button">Unlock</button></div>
+    <div class="msg" id="keymsg"></div>
+    <button class="close" id="sheetclose" type="button">Close</button>
+  </div>
+</div>
+
+<script>
+{
+const GREETING = "yo. it's UncAi 😤 drop your question and I'll grill it, season it, and feed it back to you in a sec. lemme cook 🧑‍🍳 what we working with, chief?";
+const STARTERS = ["how do I stop procrastinating", "write my bio for a dating app", "explain inflation like I'm 12", "are you old or what"];
+const MAX_TURNS = 20;
+
+const $ = id => document.getElementById(id);
+const thread = $("thread"), box = $("box"), send = $("send");
+let turns = [], busy = false, ctl = null;
+let key = ""; try { key = localStorage.getItem("uncai-key") || ""; } catch (_) {}
+const sheet = $("sheet");
+
+function showPlan(plan, left, limit){
+  const line = $("planline"); line.textContent = "";
+  const b = document.createElement("b"); b.textContent = plan; line.appendChild(b);
+  line.append(" · " + left + " of " + limit + " messages left today");
+  $("upbtn").hidden = plan !== "Free";
+}
+async function refreshStatus(){
+  try {
+    const r = await fetch("/api/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    const j = await r.json();
+    if (r.status === 403) { forgetKey(); return refreshStatus(); }
+    if (r.ok) showPlan(j.plan, j.left, j.limit);
+  } catch (_) {}
+}
+function forgetKey(){ key = ""; try { localStorage.removeItem("uncai-key"); } catch (_) {} }
+async function loadPlans(){
+  try {
+    const j = await (await fetch("/api/plans")).json();
+    $("freeline").textContent = "Everyone gets " + j.freePerDay + " free messages a day. Want more? Pick a plan:";
+    const t = $("tiers"); t.textContent = "";
+    if (!j.plans.length) { t.textContent = "Paid plans are coming soon."; return; }
+    j.plans.forEach(p => {
+      const row = document.createElement("div"); row.className = "tier";
+      const d = document.createElement("div");
+      const st = document.createElement("strong"); st.textContent = p.name + " · " + p.price;
+      const sp = document.createElement("span"); sp.textContent = p.perDay + " messages a day";
+      d.append(st, sp);
+      const a = document.createElement("a"); a.href = p.checkout; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Buy";
+      row.append(d, a); t.appendChild(row);
+    });
+  } catch (_) {}
+}
+function openSheet(){ sheet.hidden = false; $("keymsg").textContent = ""; loadPlans(); }
+$("upbtn").onclick = openSheet;
+$("sheetclose").onclick = () => { sheet.hidden = true; };
+sheet.addEventListener("click", e => { if (e.target === sheet) sheet.hidden = true; });
+$("keysave").onclick = async () => {
+  const k = $("keyin").value.trim(); if (!k) return;
+  $("keymsg").textContent = "Checking…";
+  try {
+    const r = await fetch("/api/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k }) });
+    const j = await r.json();
+    if (!r.ok) { $("keymsg").textContent = "That key didn't work. Check it's copied fully and your plan is active."; return; }
+    key = k; try { localStorage.setItem("uncai-key", k); } catch (_) {}
+    showPlan(j.plan, j.left, j.limit);
+    $("keymsg").textContent = "Unlocked " + j.plan + ". Enjoy, chief 🫡";
+    setTimeout(() => { sheet.hidden = true; }, 1200);
+  } catch (_) { $("keymsg").textContent = "Couldn't check right now. Try again in a minute."; }
+};
+
+const mini = '<svg class="mini" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#ffd400" stroke="#0b0b0f" stroke-width="2"/><path d="M9 20c2-9 28-12 31-1l-1 3H10z" fill="#2547ff" stroke="#0b0b0f" stroke-width="2"/><rect x="13" y="24" width="9" height="6" rx="2" fill="#0b0b0f"/><rect x="26" y="24" width="9" height="6" rx="2" fill="#0b0b0f"/><path d="M18 36q6 3 12-1" fill="none" stroke="#0b0b0f" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+function bubble(who, text, cls){
+  const row = document.createElement("div");
+  row.className = "row " + who;
+  if (who === "them") row.innerHTML = mini;
+  const b = document.createElement("div");
+  b.className = "b" + (cls ? " " + cls : "");
+  b.textContent = text;
+  row.appendChild(b);
+  thread.appendChild(row);
+  scroll();
+  return b;
+}
+function scroll(){ thread.scrollTop = thread.scrollHeight; }
+
+function chips(){
+  const wrap = document.createElement("div");
+  wrap.className = "chips"; wrap.id = "chips";
+  STARTERS.forEach(s => {
+    const c = document.createElement("button");
+    c.type = "button"; c.className = "chip"; c.textContent = s;
+    c.onclick = () => { box.value = s; submit(); };
+    wrap.appendChild(c);
+  });
+  thread.appendChild(wrap);
+}
+
+function start(){
+  thread.innerHTML = '<div class="day">Today</div>';
+  turns = [];
+  bubble("them", GREETING);
+  chips();
+}
+
+const COPY = {
+  rate_limited: "ok that's a lot of messages, chief 🫠 take a breather and come back in a bit.",
+  busy: "unc is getting swarmed rn 😭 too many people at once. try again in a minute.",
+  daily_limit: "that's all your messages for today, chief 🫠 come back tomorrow, or tap Get more up top.",
+  bad_key: "your license key stopped working (maybe the plan ended). you're back on Free.",
+  no_key: "UncAi isn't switched on yet (the site owner still needs to add the AI key).",
+  bad_request: "something about that message broke me 💀 try again."
+};
+
+function setBusy(on){
+  busy = on;
+  send.textContent = on ? "Stop" : "Send";
+  send.classList.toggle("stop", on);
+}
+
+async function submit(){
+  if (busy) { ctl?.abort(); return; }
+  const msg = box.value.trim();
+  if (!msg) return;
+  $("chips")?.remove();
+  box.value = ""; grow();
+  bubble("me", msg);
+  turns.push({ role: "user", content: msg });
+  const out = bubble("them", "cooking…", "thinking");
+  ctl = new AbortController();
+  setBusy(true);
+  let text = "";
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: turns.slice(-MAX_TURNS), key })
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      if (j.error === "bad_key") { forgetKey(); refreshStatus(); }
+      throw { code: j.error };
+    }
+    const left = r.headers.get("X-Uncai-Left"), plan = r.headers.get("X-Uncai-Plan");
+    if (left !== null && plan) showPlan(plan, left, r.headers.get("X-Uncai-Limit"));
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += dec.decode(value, { stream: true });
+      if (text.includes("\u0000ERROR")) { text = text.replace("\u0000ERROR", ""); throw { code: "stream", partial: true }; }
+      out.classList.remove("thinking");
+      out.textContent = text;
+      scroll();
+    }
+    if (!text.trim()) throw { code: "empty" };
+    turns.push({ role: "assistant", content: text });
+  } catch (e) {
+    out.classList.remove("thinking");
+    if (e && e.name === "AbortError") {
+      if (text.trim()) turns.push({ role: "assistant", content: text });
+      else { out.parentElement.remove(); turns.pop(); }
+    } else if (text.trim()) {
+      out.textContent = text + "\n\n(got cut off, ask me to keep going)";
+      turns.push({ role: "assistant", content: text });
+    } else {
+      out.classList.add("err");
+      out.textContent = COPY[e && e.code] || "something broke on my end 😭 hit Send again.";
+      turns.pop(); box.value = msg; grow();
+    }
+  } finally {
+    setBusy(false);
+    scroll();
+  }
+}
+
+function grow(){ box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 160) + "px"; }
+box.addEventListener("input", grow);
+box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
+$("f").addEventListener("submit", e => { e.preventDefault(); submit(); });
+$("reset").onclick = () => { ctl?.abort(); start(); box.focus(); };
+
+start();
+refreshStatus();
+}
+</script>
+</body>
+</html>

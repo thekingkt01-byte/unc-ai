@@ -1,0 +1,9 @@
+{
+  "name": "uncai",
+  "version": "1.0.0",
+  "description": "UncAi: the Gen Z chatbot that roasts your question, then actually helps.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}
